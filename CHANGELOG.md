@@ -10,7 +10,7 @@
 
 ##### Bug Fixes
 
-- None.
+- Fixed hangs and incorrect results when matching filenames or patterns containing characters made of multiple UTF-16 code units, such as emoji.
 
 ## 2.0.1 (2025-06-14)
 

@@ -197,6 +197,36 @@ final class FilenameMatcherTest: XCTestCase {
         assertMatch("a[Z-/]b", #"a[Z-\]b"#, false)
     }
 
+    func testNonBMPCharacters() {
+        // Characters outside the Basic Multilingual Plane, such as emoji, are one Character but two UTF-16
+        // code units.
+        assertMatch("🍞.swift", "*.swift")
+        assertMatch("🍞.swift", "?.swift")
+        assertMatch("🍞.swift", "🍞.swift")
+        assertMatch("🍞.swiftx", "*.swift", false)
+        assertMatch("a/🍞/File.swift", "a/**/File.swift", options: [.globstar])
+        assertMatch("a/🍞/File.swift", "a/🍞/*.swift", options: [.globstar])
+        assertMatch("a/🍞/File.swifty", "a/**/*.swift", false, options: [.globstar])
+        assertMatch("🍞c", "🍞[ab]c", false)
+        assertMatch("🍞ac", "🍞[ab]c")
+        assertMatch("🍞a🍞", "🍞[a-b]🍞")
+
+        // A pattern that reaches the end of a path through `.*`, where the path ends with a non-BMP character.
+        assertMatch("/src/Assets/🍞", "/src/**/*.generated.swift", false, options: [.globstar])
+        assertMatch("/src/Assets/🍞/Icon.generated.swift", "/src/**/*.generated.swift", options: [.globstar])
+    }
+
+    func testCombiningCharacters() {
+        // "é" written as "e" + U+0301 is one Character but two UTF-16 code units.
+        let eAcute = "e\u{0301}"
+        assertMatch("caf\(eAcute).swift", "*.swift")
+        assertMatch("caf\(eAcute).swiftx", "*.swift", false)
+        assertMatch("caf\(eAcute)/File.swift", "**/*.swift", options: [.globstar])
+        assertMatch("caf\(eAcute).txt", "caf\(eAcute)*")
+        assertMatch("caf\(eAcute)ac", "caf\(eAcute)[ab]c")
+        assertMatch("caf\(eAcute)a", "caf\(eAcute)[ab]c", false)
+    }
+
     func testTranslate() throws {
         XCTAssertEqual(FilenameMatcher.translate("*"), #"(?s:.*)\Z"#)
         XCTAssertEqual(FilenameMatcher.translate("?"), #"(?s:.)\Z"#)
@@ -230,6 +260,11 @@ final class FilenameMatcherTest: XCTestCase {
         XCTAssertTrue(matches(fatre, "abxbcab"))
         XCTAssertTrue(matches(fatre, "cbabcaxc"))
         XCTAssertFalse(matches(fatre, "dabccbad"))
+
+        // non-BMP and combining characters
+        XCTAssertEqual(FilenameMatcher.translate("🍞[ab]c"), #"(?s:🍞[ab]c)\Z"#)
+        XCTAssertEqual(FilenameMatcher.translate("🍞[a-b]c"), #"(?s:🍞[a-b]c)\Z"#)
+        XCTAssertEqual(FilenameMatcher.translate("e\u{0301}[ab]c"), "(?s:e\u{0301}[ab]c)\\Z")
     }
 
     // MARK: - Private
@@ -253,7 +288,7 @@ final class FilenameMatcherTest: XCTestCase {
     }
 
     private func matches(_ pattern: String, _ str: String) -> Bool {
-        let range = NSMakeRange(0, str.count)
+        let range = NSRange(str.startIndex..., in: str)
         let expr = try! NSRegularExpression(pattern: pattern)
         return expr.numberOfMatches(in: str, range: range) > 0
     }
