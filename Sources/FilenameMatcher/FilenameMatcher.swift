@@ -15,7 +15,7 @@ public struct FilenameMatcher {
 
     /// Match the given filename, returns true if the filename matches the pattern.
     public func match(filename: String) -> Bool {
-        let range = NSMakeRange(0, filename.count)
+        let range = NSRange(filename.startIndex..., in: filename)
         return regex.numberOfMatches(in: filename, range: range) > 0
     }
 
@@ -71,7 +71,7 @@ public struct FilenameMatcher {
 
                             chunks.append(String(pattern[patternIndex ..< hyphenIndex]))
                             patternIndex = pattern.index(after: hyphenIndex)
-                            patternIndexInt = patternIndex.utf16Offset(in: pattern)
+                            patternIndexInt = pattern.distance(from: pattern.startIndex, to: patternIndex)
                             k = pattern.index(hyphenIndex, offsetBy: 3, limitedBy: pattern.endIndex) ?? pattern.endIndex
                         }
 
@@ -105,10 +105,10 @@ public struct FilenameMatcher {
 
                     // Escape set operations (&&, ~~ and ||).
                     let expr = try! NSRegularExpression(pattern: #"([&~|])"#)
-                    let range = NSMakeRange(0, stuff.count)
+                    let range = NSRange(stuff.startIndex..., in: stuff)
                     stuff = expr.stringByReplacingMatches(in: stuff, range: range, withTemplate: #"\\\1"#)
                     patternIndex = pattern.index(after: j)
-                    patternIndexInt = patternIndex.utf16Offset(in: pattern)
+                    patternIndexInt = pattern.distance(from: pattern.startIndex, to: patternIndex)
 
                     if stuff.isEmpty {
                         // Empty range: never match.
