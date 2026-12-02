@@ -98,6 +98,21 @@ final class FilenameMatcherTest: XCTestCase {
         assertMatch("[!]", "[!]")
     }
 
+    func testSetOperationsInCharSet() {
+        assertMatch("&", "[a&]")
+        assertMatch("~", "[a~]")
+        assertMatch("|", "[a|]")
+        assertMatch("&", "[a&&b]")
+        assertMatch("~", "[a~~b]")
+        assertMatch("|", "[a||b]")
+        assertMatch("a", "[a&&b]")
+        assertMatch("b", "[a&&b]")
+        assertMatch("&", "[!a&]", false)
+        assertMatch("1", "[a&]", false)
+        assertMatch("1", "[a~]", false)
+        assertMatch("1", "[a|]", false)
+    }
+
     func testRange() {
         let characters = lowercaseCharacters + decimalCharacters + controlCharacters
 
@@ -206,6 +221,12 @@ final class FilenameMatcherTest: XCTestCase {
         XCTAssertEqual(FilenameMatcher.translate("[!x]"), #"(?s:[^x])\Z"#)
         XCTAssertEqual(FilenameMatcher.translate("[^x]"), #"(?s:[\^x])\Z"#)
         XCTAssertEqual(FilenameMatcher.translate("[x"), #"(?s:\[x)\Z"#)
+
+        // escape set operations
+        XCTAssertEqual(FilenameMatcher.translate("[a&&b]"), #"(?s:[a\&\&b])\Z"#)
+        XCTAssertEqual(FilenameMatcher.translate("[a~~b]"), #"(?s:[a\~\~b])\Z"#)
+        XCTAssertEqual(FilenameMatcher.translate("[a||b]"), #"(?s:[a\|\|b])\Z"#)
+        XCTAssertEqual(FilenameMatcher.translate("[a-c&]"), #"(?s:[a-c\&])\Z"#)
 
         // from the docs
         XCTAssertEqual(FilenameMatcher.translate("*.txt"), #"(?s:.*\.txt)\Z"#)
