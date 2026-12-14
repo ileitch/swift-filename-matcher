@@ -10,6 +10,7 @@
 
 ##### Bug Fixes
 
+- Fixed hangs and incorrect results when matching filenames or patterns containing characters made of multiple UTF-16 code units, such as emoji.
 - Fixed `&`, `~` and `|` in bracket expressions matching `1` instead of themselves.
 
 ## 2.0.1 (2025-06-14)
