@@ -2,7 +2,7 @@
 
 ##### Breaking
 
-- None.
+- Bazel users now require rules_swift 4.4.0 and apple_support 2.13.0 or later, which need Bazel 8 or later.
 
 ##### Enhancements
 

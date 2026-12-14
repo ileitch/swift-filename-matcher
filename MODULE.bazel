@@ -4,12 +4,5 @@ module(
     compatibility_level = 1,
 )
 
-bazel_dep(name = "rules_swift", version = "2.3.0", max_compatibility_level = 3)
-bazel_dep(name = "apple_support", version = "1.17.1")
-
-# Root-only override so that this repository itself builds with the Bazel version in .bazelversion.
-# It has no effect when this module is used as a dependency.
-single_version_override(
-    module_name = "rules_swift",
-    version = "4.4.0",
-)
+bazel_dep(name = "rules_swift", version = "4.4.0")
+bazel_dep(name = "apple_support", version = "2.13.0")
