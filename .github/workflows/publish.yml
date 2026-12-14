@@ -1,0 +1,57 @@
+name: Publish to BCR
+
+on:
+  release:
+    types: [published]
+  # Allows a failed publish to be retried for an existing release.
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Tag of the release to publish, e.g. 2.0.1
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  archive:
+    name: Upload release archive
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag_name || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      # The BCR requires a stable release archive rather than GitHub's generated source archive.
+      - name: Create and upload archive
+        run: |
+          name="${GITHUB_REPOSITORY#*/}-${TAG}"
+          if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qxF "${name}.tar.gz"; then
+            echo "Release ${TAG} already has ${name}.tar.gz, leaving it untouched."
+            exit 0
+          fi
+          git archive --format=tar.gz --prefix="${name}/" --output="${name}.tar.gz" HEAD
+          gh release upload "$TAG" "${name}.tar.gz"
+
+  publish:
+    name: Publish to BCR
+    needs: archive
+    uses: bazel-contrib/publish-to-bcr/.github/workflows/publish.yaml@1ae09341a6014e9bea052879c42392ac6b8b632c # v1.7.0
+    with:
+      tag_name: ${{ inputs.tag_name || github.event.release.tag_name }}
+      registry_fork: ileitch/bazel-central-registry
+      # Tags are bare versions, e.g. 2.0.1.
+      tag_prefix: ""
+      # Attestations require the bazel-contrib release_ruleset workflow, which isn't used here.
+      attest: false
+      download_default_release_artifacts: false
+    permissions:
+      contents: read
+    secrets:
+      publish_token: ${{ secrets.BCR_PUBLISH_TOKEN }}
