@@ -106,7 +106,7 @@ public struct FilenameMatcher {
                     // Escape set operations (&&, ~~ and ||).
                     let expr = try! NSRegularExpression(pattern: #"([&~|])"#)
                     let range = NSMakeRange(0, stuff.count)
-                    stuff = expr.stringByReplacingMatches(in: stuff, range: range, withTemplate: #"\\\1"#)
+                    stuff = expr.stringByReplacingMatches(in: stuff, range: range, withTemplate: #"\\$1"#)
                     patternIndex = pattern.index(after: j)
                     patternIndexInt = patternIndex.utf16Offset(in: pattern)
 

@@ -10,7 +10,7 @@
 
 ##### Bug Fixes
 
-- None.
+- Fixed `&`, `~` and `|` in bracket expressions matching `1` instead of themselves.
 
 ## 2.0.1 (2025-06-14)
 
